@@ -62,7 +62,10 @@ class PreferencesRootPresenterTest {
     @Test
     fun `present - initial state`() = runTest {
         val matrixClient = FakeMatrixClient()
-        createPreferencesRootPresenter(matrixClient = matrixClient).test {
+        createPreferencesRootPresenter(
+            matrixClient = matrixClient,
+            featureFlagService = FakeFeatureFlagService(initialState = mapOf(FeatureFlags.AllowBlackTheme.key to false)),
+        ).test {
             val initialState = awaitItem()
             assertThat(initialState.myUser).isEqualTo(
                 MatrixUser(
@@ -161,11 +164,23 @@ class PreferencesRootPresenterTest {
     }
 
     @Test
+    fun `present - black theme option shown by default`() = runTest {
+        createPreferencesRootPresenter().test {
+            val state = consumeItemsUntilPredicate { it.availableThemeOptions.contains(ThemeOption.Black) }.last()
+            assertThat(state.availableThemeOptions).isEqualTo(ThemeOption.entries.toImmutableList())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `present - stored black theme falls back to dark when feature flag disabled`() = runTest {
         val appPreferencesStore = InMemoryAppPreferencesStore().apply {
             setTheme(Theme.Black.name)
         }
-        createPreferencesRootPresenter(appPreferencesStore = appPreferencesStore).test {
+        createPreferencesRootPresenter(
+            appPreferencesStore = appPreferencesStore,
+            featureFlagService = FakeFeatureFlagService(initialState = mapOf(FeatureFlags.AllowBlackTheme.key to false)),
+        ).test {
             consumeItemsUntilPredicate { it.theme == ThemeOption.Dark }
             cancelAndIgnoreRemainingEvents()
         }
