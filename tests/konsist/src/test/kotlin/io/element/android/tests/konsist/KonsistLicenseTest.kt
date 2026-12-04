@@ -65,7 +65,7 @@ class KonsistLicenseTest {
             }
             .assertTrue {
                 val count = it.text.count("Element Creations Ltd.")
-                count == 1 || (count == 0 && pskForkLicense.containsMatchIn(it.text))
+                count == 1 || count == 0 && pskForkLicense.containsMatchIn(it.text)
             }
     }
 }
