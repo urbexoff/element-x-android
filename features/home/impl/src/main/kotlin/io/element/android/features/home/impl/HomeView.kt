@@ -338,7 +338,13 @@ private fun HomeFloatingActionButton(
     contentDescription: Int,
     modifier: Modifier = Modifier,
 ) {
-    FloatingActionButton(onClick = onClick, modifier = modifier) {
+    // PSK palette (ADR-009): soft compose button, light tint with an accent icon.
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = ElementTheme.colors.bgAccentSubtle,
+        contentColor = ElementTheme.colors.iconAccentPrimary,
+    ) {
         Icon(
             imageVector = CompoundIcons.Plus(),
             contentDescription = stringResource(id = contentDescription),
