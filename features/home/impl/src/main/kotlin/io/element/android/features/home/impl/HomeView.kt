@@ -57,7 +57,6 @@ import io.element.android.features.home.impl.components.HomeTopBar
 import io.element.android.features.home.impl.components.MultiAccountAnnouncementBottomSheet
 import io.element.android.features.home.impl.components.RoomListContentView
 import io.element.android.features.home.impl.components.RoomListMenuAction
-import io.element.android.features.home.impl.components.roomSummaryRowMinHeight
 import io.element.android.features.home.impl.model.RoomListRoomSummary
 import io.element.android.features.home.impl.roomlist.RoomListContextMenu
 import io.element.android.features.home.impl.roomlist.RoomListDeclineInviteMenu
@@ -250,7 +249,7 @@ private fun HomeScaffold(
             // PSK: the compose button sits above the floating tab bar, like in Telegram.
             val fabModifier = Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = roomSummaryRowMinHeight + HomeBottomBarBottomMargin)
+                .padding(bottom = HomeBottomBarHeight + HomeBottomBarBottomMargin)
             when (state.currentHomeNavigationBarItem) {
                 HomeNavigationBarItem.Chats -> {
                     HomeFloatingActionButton(onStartChatClick, CommonStrings.action_create_room, fabModifier)
@@ -272,7 +271,7 @@ private fun HomeScaffold(
             )
             // Room for the last chat above the floating tab bar.
             val contentPadding = PaddingValues(
-                bottom = roomSummaryRowMinHeight + HomeBottomBarBottomMargin + 16.dp,
+                bottom = HomeBottomBarHeight + HomeBottomBarBottomMargin + 16.dp,
             )
             // The nested scroll connection is set on the content and not on the Scaffold, else the top bar would
             // consume the scroll events of its own content.
@@ -377,9 +376,12 @@ private fun HomeFloatingActionButton(
 
 private val HomeBottomBarBottomMargin = 8.dp
 
+// PSK: lower than a chat row, like the Telegram tab bar.
+private val HomeBottomBarHeight = 48.dp
+
 /**
  * PSK (ADR-011): floating Telegram-style tab bar: a capsule with icon and label per tab, the selected tab on a tinted
- * pill. Its height equals the height of a chat row.
+ * pill.
  */
 @Composable
 private fun HomeBottomBar(
@@ -389,7 +391,7 @@ private fun HomeBottomBar(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.height(roomSummaryRowMinHeight),
+        modifier = modifier.height(HomeBottomBarHeight),
         shape = CircleShape,
         color = ElementTheme.colors.bgCanvasDefault,
         border = BorderStroke(1.dp, ElementTheme.colors.borderInteractiveSecondary),
@@ -432,7 +434,7 @@ private fun HomeBottomBar(
                             imageVector = item.icon(isSelected),
                             contentDescription = null,
                             tint = color,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                     Text(

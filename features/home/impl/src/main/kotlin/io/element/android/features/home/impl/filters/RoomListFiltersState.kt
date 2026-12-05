@@ -10,11 +10,15 @@ package io.element.android.features.home.impl.filters
 
 import io.element.android.features.home.impl.filters.selection.FilterSelectionState
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
 
 data class RoomListFiltersState(
     val filterSelectionStates: ImmutableList<FilterSelectionState>,
     val eventSink: (RoomListFiltersEvent) -> Unit,
+    // PSK: number of chats with unread messages, for the Telegram-style tab counters.
+    val allUnreadCount: Int,
+    val unreadCounts: ImmutableMap<RoomListFilter, Int>,
 ) {
     val hasAnyFilterSelected = filterSelectionStates.any { it.isSelected }
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PSK element fork: strings that are not part of Element's Localazy catalogue. -->
+<resources>
+    <string name="psk_filter_all">Все</string>
+</resources>

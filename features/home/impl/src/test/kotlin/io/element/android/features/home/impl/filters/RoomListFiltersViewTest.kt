@@ -34,7 +34,7 @@ class RoomListFiltersViewTest : RobolectricTest() {
         clickOn(R.string.screen_roomlist_filter_rooms)
         eventsRecorder.assertList(
             listOf(
-                RoomListFiltersEvent.ToggleFilter(RoomListFilter.Rooms),
+                RoomListFiltersEvent.SelectOnlyFilter(RoomListFilter.Rooms),
             )
         )
     }

@@ -11,14 +11,23 @@ package io.element.android.features.home.impl.filters
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import dev.zacsweers.metro.Inject
 import io.element.android.features.home.impl.filters.selection.FilterSelectionStrategy
 import io.element.android.libraries.architecture.Presenter
+import io.element.android.libraries.matrix.api.room.CurrentUserMembership
+import io.element.android.libraries.matrix.api.roomlist.RoomListService
+import io.element.android.libraries.matrix.api.roomlist.RoomSummary
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.flow.map
 
 @Inject
 class RoomListFiltersPresenter(
     private val filterSelectionStrategy: FilterSelectionStrategy,
+    private val roomListService: RoomListService,
 ) : Presenter<RoomListFiltersState> {
     @Composable
     override fun present(): RoomListFiltersState {
@@ -30,13 +39,52 @@ class RoomListFiltersPresenter(
                 is RoomListFiltersEvent.ToggleFilter -> {
                     filterSelectionStrategy.toggle(event.filter)
                 }
+                is RoomListFiltersEvent.SelectOnlyFilter -> {
+                    filterSelectionStrategy.clear()
+                    filterSelectionStrategy.select(event.filter)
+                }
             }
         }
 
         val filters by filterSelectionStrategy.filterSelectionStates.collectAsState()
+        val unreadCountsFlow = remember {
+            roomListService.allRooms.summaries.map { summaries -> summaries.unreadCounts() }
+        }
+        val unreadCounts by unreadCountsFlow.collectAsState(initial = UnreadCounts())
         return RoomListFiltersState(
             filterSelectionStates = filters.toImmutableList(),
             eventSink = ::handleEvent,
+            allUnreadCount = unreadCounts.all,
+            unreadCounts = unreadCounts.byFilter,
         )
     }
+}
+
+private data class UnreadCounts(
+    val all: Int = 0,
+    val byFilter: ImmutableMap<RoomListFilter, Int> = persistentMapOf(),
+)
+
+private fun RoomSummary.isUnread(): Boolean {
+    return info.currentUserMembership == CurrentUserMembership.INVITED ||
+        info.numUnreadNotifications > 0 ||
+        info.isMarkedUnread
+}
+
+private fun List<RoomSummary>.unreadCounts(): UnreadCounts {
+    val unread = filter { it.isUnread() }
+    return UnreadCounts(
+        all = unread.size,
+        byFilter = RoomListFilter.entries.associateWith { filter ->
+            unread.count { summary ->
+                when (filter) {
+                    RoomListFilter.Unread -> true
+                    RoomListFilter.People -> summary.isDm
+                    RoomListFilter.Rooms -> !summary.isDm
+                    RoomListFilter.Favourites -> summary.info.isFavorite
+                    RoomListFilter.Invites -> summary.info.currentUserMembership == CurrentUserMembership.INVITED
+                }
+            }
+        }.toImmutableMap(),
+    )
 }

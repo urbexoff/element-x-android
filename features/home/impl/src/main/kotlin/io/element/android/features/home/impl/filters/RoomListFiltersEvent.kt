@@ -11,4 +11,7 @@ package io.element.android.features.home.impl.filters
 sealed interface RoomListFiltersEvent {
     data class ToggleFilter(val filter: RoomListFilter) : RoomListFiltersEvent
     data object ClearSelectedFilters : RoomListFiltersEvent
+
+    // PSK: Telegram-style tabs select one filter at a time.
+    data class SelectOnlyFilter(val filter: RoomListFilter) : RoomListFiltersEvent
 }
