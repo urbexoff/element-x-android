@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- PSK element fork: strings that are not part of Element's Localazy catalogue. -->
 <resources>
-    <string name="psk_app_title" translatable="false">ПСК elements</string>
+    <string name="psk_app_title" translatable="false">ПСК element</string>
     <string name="psk_filter_all">All</string>
 </resources>

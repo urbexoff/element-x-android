@@ -17,11 +17,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -37,6 +37,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.home.impl.R
+import io.element.android.libraries.designsystem.modifiers.fadingEdge
+import io.element.android.libraries.designsystem.modifiers.horizontalFadingEdgesBrush
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Surface
@@ -53,18 +55,26 @@ fun RoomListFiltersView(
     state: RoomListFiltersState,
     modifier: Modifier = Modifier
 ) {
+    val lazyListState = rememberLazyListState()
+    // The capsule hugs its tabs; when they do not fit, the row scrolls and its edges fade so no tab is cut by the border.
     Surface(
         modifier = modifier
-            .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .height(40.dp),
+            .height(34.dp),
         shape = CircleShape,
         color = ElementTheme.colors.bgCanvasDefault,
         border = BorderStroke(1.dp, ElementTheme.colors.borderInteractiveSecondary),
         shadowElevation = 2.dp,
     ) {
         LazyRow(
-            contentPadding = PaddingValues(4.dp),
+            modifier = Modifier.fadingEdge(
+                horizontalFadingEdgesBrush(
+                    showLeft = lazyListState.canScrollBackward,
+                    showRight = lazyListState.canScrollForward,
+                )
+            ),
+            state = lazyListState,
+            contentPadding = PaddingValues(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -118,13 +128,13 @@ private fun RoomListFilterTab(
             .clip(CircleShape)
             .background(background)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text(
             text = title,
-            style = ElementTheme.typography.fontBodyMdMedium,
+            style = ElementTheme.typography.fontBodySmMedium,
             color = contentColor,
             maxLines = 1,
         )
@@ -133,8 +143,8 @@ private fun RoomListFilterTab(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(if (selected) ElementTheme.colors.bgActionPrimaryRest else ElementTheme.colors.textSecondary)
-                    .widthIn(min = 20.dp)
-                    .padding(horizontal = 6.dp),
+                    .widthIn(min = 17.dp)
+                    .padding(horizontal = 5.dp),
                 text = if (unreadCount > 999) "999+" else unreadCount.toString(),
                 style = ElementTheme.typography.fontBodyXsMedium,
                 color = if (selected) ElementTheme.colors.textOnSolidPrimary else ElementTheme.colors.bgCanvasDefault,
