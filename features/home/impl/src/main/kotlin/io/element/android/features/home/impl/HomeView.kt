@@ -9,6 +9,7 @@
 package io.element.android.features.home.impl
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +22,12 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -41,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -72,9 +75,9 @@ import io.element.android.libraries.designsystem.atomic.atoms.UnreadIndicatorAto
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.FloatingActionButton
-import io.element.android.libraries.designsystem.theme.components.HorizontalDivider
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.Scaffold
+import io.element.android.libraries.designsystem.theme.components.Surface
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.utils.lazyColumnContentPadding
 import io.element.android.libraries.designsystem.utils.scaffoldScrollableContentInsets
@@ -194,6 +197,7 @@ private fun HomeScaffold(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(appBarState)
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
     val roomListState: RoomListState = state.roomListState
+    val coroutineScope = rememberCoroutineScope()
 
     BackHandler(enabled = state.isBackHandlerEnabled) {
         if (state.currentHomeNavigationBarItem != HomeNavigationBarItem.Chats) {
@@ -242,42 +246,17 @@ private fun HomeScaffold(
                 canReportBug = state.canReportBug,
             )
         },
-        bottomBar = {
-            val coroutineScope = rememberCoroutineScope()
-            // PSK: flat Telegram-style tab bar. The Scaffold uses top-only insets, so the bar applies the
-            // navigation bar inset itself.
-            HomeBottomBar(
-                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
-                currentHomeNavigationBarItem = state.currentHomeNavigationBarItem,
-                onItemClick = { item ->
-                    // scroll to top if selecting the same item
-                    if (item == state.currentHomeNavigationBarItem) {
-                        val lazyListStateTarget = when (item) {
-                            HomeNavigationBarItem.Chats -> roomsLazyListState
-                            HomeNavigationBarItem.Spaces -> spacesLazyListState
-                        }
-                        coroutineScope.launch {
-                            if (lazyListStateTarget.firstVisibleItemIndex > 10) {
-                                lazyListStateTarget.scrollToItem(10)
-                            }
-                            // Also reset the scrollBehavior height offset as it's not triggered by programmatic scrolls
-                            scrollBehavior.state.heightOffset = 0f
-                            lazyListStateTarget.animateScrollToItem(0)
-                        }
-                    } else {
-                        state.eventSink(HomeEvent.SelectHomeNavigationBarItem(item))
-                    }
-                },
-                totalUnreadCount = state.totalUnreadCount.toInt(),
-            )
-        },
         floatingActionButton = {
+            // PSK: the compose button sits above the floating tab bar, like in Telegram.
+            val fabModifier = Modifier
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(bottom = roomSummaryRowMinHeight + HomeBottomBarBottomMargin)
             when (state.currentHomeNavigationBarItem) {
                 HomeNavigationBarItem.Chats -> {
-                    HomeFloatingActionButton(onStartChatClick, CommonStrings.action_create_room)
+                    HomeFloatingActionButton(onStartChatClick, CommonStrings.action_create_room, fabModifier)
                 }
                 HomeNavigationBarItem.Spaces -> {
-                    HomeFloatingActionButton(onCreateSpaceClick, CommonStrings.action_create_space)
+                    HomeFloatingActionButton(onCreateSpaceClick, CommonStrings.action_create_space, fabModifier)
                 }
             }
         },
@@ -291,9 +270,9 @@ private fun HomeScaffold(
                 bottom = padding.calculateBottomPadding(),
                 top = padding.calculateTopPadding()
             )
-            // Room for the last chat above the compose button.
+            // Room for the last chat above the floating tab bar.
             val contentPadding = PaddingValues(
-                bottom = 76.dp,
+                bottom = roomSummaryRowMinHeight + HomeBottomBarBottomMargin + 16.dp,
             )
             // The nested scroll connection is set on the content and not on the Scaffold, else the top bar would
             // consume the scroll events of its own content.
@@ -340,6 +319,34 @@ private fun HomeScaffold(
                         )
                     }
                 }
+                // PSK (ADR-011): floating Telegram-style tab bar over the list.
+                HomeBottomBar(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(bottom = HomeBottomBarBottomMargin),
+                    currentHomeNavigationBarItem = state.currentHomeNavigationBarItem,
+                    onItemClick = { item ->
+                        // scroll to top if selecting the same item
+                        if (item == state.currentHomeNavigationBarItem) {
+                            val lazyListStateTarget = when (item) {
+                                HomeNavigationBarItem.Chats -> roomsLazyListState
+                                HomeNavigationBarItem.Spaces -> spacesLazyListState
+                            }
+                            coroutineScope.launch {
+                                if (lazyListStateTarget.firstVisibleItemIndex > 10) {
+                                    lazyListStateTarget.scrollToItem(10)
+                                }
+                                // Also reset the scrollBehavior height offset as it's not triggered by programmatic scrolls
+                                scrollBehavior.state.heightOffset = 0f
+                                lazyListStateTarget.animateScrollToItem(0)
+                            }
+                        } else {
+                            state.eventSink(HomeEvent.SelectHomeNavigationBarItem(item))
+                        }
+                    },
+                    totalUnreadCount = state.totalUnreadCount.toInt(),
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -352,24 +359,27 @@ private fun HomeFloatingActionButton(
     contentDescription: Int,
     modifier: Modifier = Modifier,
 ) {
-    // PSK (ADR-011): Telegram-style compose button, a small solid accent circle with a pencil, at the bottom end.
+    // PSK (ADR-011): Telegram-style compose button, a small solid accent circle at the bottom end.
     FloatingActionButton(
         onClick = onClick,
-        modifier = modifier.size(52.dp),
+        modifier = modifier.size(48.dp),
         shape = CircleShape,
         containerColor = ElementTheme.colors.bgActionPrimaryRest,
         contentColor = ElementTheme.colors.iconOnSolidPrimary,
     ) {
         Icon(
-            imageVector = CompoundIcons.EditSolid(),
+            imageVector = CompoundIcons.ChatNew(),
             contentDescription = stringResource(id = contentDescription),
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }
 
+private val HomeBottomBarBottomMargin = 8.dp
+
 /**
- * PSK (ADR-011): flat Telegram-style tab bar. Its height equals the height of a chat row.
+ * PSK (ADR-011): floating Telegram-style tab bar: a capsule with icon and label per tab, the selected tab on a tinted
+ * pill. Its height equals the height of a chat row.
  */
 @Composable
 private fun HomeBottomBar(
@@ -378,32 +388,36 @@ private fun HomeBottomBar(
     onItemClick: (HomeNavigationBarItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(ElementTheme.colors.bgCanvasDefault)
-            .then(modifier),
+    Surface(
+        modifier = modifier.height(roomSummaryRowMinHeight),
+        shape = CircleShape,
+        color = ElementTheme.colors.bgCanvasDefault,
+        border = BorderStroke(1.dp, ElementTheme.colors.borderInteractiveSecondary),
+        shadowElevation = 4.dp,
     ) {
-        HorizontalDivider()
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(roomSummaryRowMinHeight)
+                .fillMaxHeight()
+                .padding(4.dp)
                 .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             HomeNavigationBarItem.entries.forEach { item ->
                 val isSelected = currentHomeNavigationBarItem == item
-                val color = if (isSelected) ElementTheme.colors.iconAccentPrimary else ElementTheme.colors.iconSecondary
+                val color = if (isSelected) ElementTheme.colors.iconAccentPrimary else ElementTheme.colors.iconPrimary
                 val counter = totalUnreadCount.takeIf { item == HomeNavigationBarItem.Chats && it > 0 }
                 Column(
                     modifier = Modifier
-                        .weight(1f)
                         .fillMaxHeight()
+                        .widthIn(min = 84.dp)
+                        .clip(CircleShape)
+                        .background(if (isSelected) ElementTheme.colors.bgAccentSubtle else Color.Transparent)
                         .selectable(
                             selected = isSelected,
                             role = Role.Tab,
                             onClick = { onItemClick(item) },
-                        ),
+                        )
+                        .padding(horizontal = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
