@@ -23,6 +23,16 @@ class KonsistLicenseTest {
          \*/
         """.trimIndent().toRegex()
 
+    // Header for files added by the PSK element fork (see PROJECT_STATE.md).
+    private val pskForkLicense = """
+        /\*
+         \* Copyright 20\d\d urbexoff \(PSK element fork\)\.
+         \*
+         \* SPDX-License-Identifier: AGPL-3.0-only\.
+         \* Please see LICENSE files in the repository root for full details\.
+         \*/
+        """.trimIndent().toRegex()
+
     @Test
     fun `assert that FOSS files have the correct license header`() {
         Konsist
@@ -38,7 +48,7 @@ class KonsistLicenseTest {
                 assertThat(it).isNotEmpty()
             }
             .assertTrue {
-                publicLicense.containsMatchIn(it.text)
+                publicLicense.containsMatchIn(it.text) || pskForkLicense.containsMatchIn(it.text)
             }
     }
 
@@ -54,7 +64,8 @@ class KonsistLicenseTest {
                     it.name.startsWith("Template ").not()
             }
             .assertTrue {
-                it.text.count("Element Creations Ltd.") == 1
+                val count = it.text.count("Element Creations Ltd.")
+                count == 1 || count == 0 && pskForkLicense.containsMatchIn(it.text)
             }
     }
 }

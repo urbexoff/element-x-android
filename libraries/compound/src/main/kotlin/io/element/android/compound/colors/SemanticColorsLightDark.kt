@@ -8,9 +8,9 @@
 
 package io.element.android.compound.colors
 
+import io.element.android.compound.psk.pskColorsDark
+import io.element.android.compound.psk.pskColorsLight
 import io.element.android.compound.tokens.generated.SemanticColors
-import io.element.android.compound.tokens.generated.compoundColorsDark
-import io.element.android.compound.tokens.generated.compoundColorsLight
 
 data class SemanticColorsLightDark(
     val light: SemanticColors,
@@ -18,8 +18,8 @@ data class SemanticColorsLightDark(
 ) {
     companion object {
         val default = SemanticColorsLightDark(
-            light = compoundColorsLight,
-            dark = compoundColorsDark,
+            light = pskColorsLight,
+            dark = pskColorsDark,
         )
     }
 }

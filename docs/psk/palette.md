@@ -11,4 +11,4 @@
 - В тёмных темах красный осветлён до `#F0524D` для читаемости.
 - Все пары «текст / фон» проходят WCAG AA (контраст не ниже 4,5:1 для текста и 3:1 для иконок).
 
-Код палитры: `libraries/compound/src/main/kotlin/io/element/android/compound/psk/PskColors.kt`.
+Код палитры: `libraries/compound/src/main/kotlin/io/element/android/compound/psk/PskPalette.kt`.

@@ -40,7 +40,7 @@ internal fun RoomSummaryPlaceholderRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(minHeight)
+            .height(roomSummaryRowMinHeight)
             .padding(horizontal = 16.dp),
     ) {
         Box(
