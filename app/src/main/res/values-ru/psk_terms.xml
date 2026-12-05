@@ -5,7 +5,8 @@
   Glossary: комната → группа, пространство → отдел, обсуждение → ветка, Matrix ID → имя пользователя,
   сеанс → устройство, подтвердить личность → подтвердить вход, «Вы» → «вы».
 -->
-<resources>
+<!-- Lint checks the app module alone (checkDependencies = false), so these overrides of library strings look unused. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
     <string name="screen_create_room_action_create_room">"Создать новую группу"</string>
     <string name="screen_create_room_add_people_title">"Пригласить в группу"</string>
     <string name="screen_create_room_error_creating_room">"Произошла ошибка при создании группы"</string>

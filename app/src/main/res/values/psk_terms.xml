@@ -3,7 +3,8 @@
   PSK element fork: default (English) values for the strings overridden in values-ru/psk_terms.xml.
   They repeat Element's English text unchanged, so the app module has a default for every override (lint ExtraTranslation).
 -->
-<resources>
+<!-- Lint checks the app module alone (checkDependencies = false), so these overrides of library strings look unused. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
     <string name="screen_create_room_action_create_room">"New room"</string>
     <string name="screen_create_room_add_people_title">"Invite people"</string>
     <string name="screen_create_room_error_creating_room">"An error occurred when creating the room"</string>
