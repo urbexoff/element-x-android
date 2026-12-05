@@ -19,8 +19,7 @@ enum class AvatarSize(val dp: Dp) {
 
     IncomingCall(140.dp),
     RoomDetailsHeader(96.dp),
-    // PSK (ADR-011): smaller avatars for a denser chat list.
-    RoomListItem(44.dp),
+    RoomListItem(44.dp), // PSK (ADR-011): smaller avatars for a denser chat list.
     SearchRoomListItem(32.dp),
     ThreadsListItem(52.dp),
 
