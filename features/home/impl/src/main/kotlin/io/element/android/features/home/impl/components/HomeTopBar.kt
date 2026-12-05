@@ -131,7 +131,8 @@ fun HomeTopBar(
                             is SpaceFiltersState.Selected -> spaceFiltersState.selectedFilter.spaceRoom.displayName
                             SpaceFiltersState.Disabled,
                             is SpaceFiltersState.Unselected,
-                            is SpaceFiltersState.Selecting -> stringResource(selectedNavigationItem.labelRes)
+                            // PSK: app name instead of "Chats", like the Telegram title.
+                            is SpaceFiltersState.Selecting -> stringResource(R.string.psk_app_title)
                         }
                     }
                     HomeNavigationBarItem.Spaces -> null
@@ -140,10 +141,10 @@ fun HomeTopBar(
                     val style = when (spaceFiltersState) {
                         // Space name
                         is SpaceFiltersState.Selected -> ElementTheme.typography.fontHeadingSmMedium
-                        // "Chats"
+                        // App name, in a smaller Telegram-like size
                         SpaceFiltersState.Disabled,
                         is SpaceFiltersState.Unselected,
-                        is SpaceFiltersState.Selecting -> ElementTheme.typography.fontHeadingLgBold
+                        is SpaceFiltersState.Selecting -> ElementTheme.typography.fontHeadingSmMedium
                     }
                     AdaptativeTitle(
                         title = displayTitle,

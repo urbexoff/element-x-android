@@ -11,208 +11,138 @@ package io.element.android.features.home.impl.filters
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import io.element.android.compound.theme.ElementTheme
-import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.home.impl.R
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
-import io.element.android.libraries.designsystem.theme.components.Icon
+import io.element.android.libraries.designsystem.theme.components.Surface
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.testtags.testTag
 
 /**
- * Ref: https://www.figma.com/design/G1xy0HDZKJf5TCRFmKb5d5/Compound-Android-Components?node-id=2191-606
+ * PSK (ADR-011): Telegram-style folder tabs. A capsule with "All" and one tab per filter, each with the number of chats
+ * that have unread messages. One tab is selected at a time.
  */
 @Composable
 fun RoomListFiltersView(
     state: RoomListFiltersState,
     modifier: Modifier = Modifier
 ) {
-    fun onClearFiltersClick() {
-        state.eventSink(RoomListFiltersEvent.ClearSelectedFilters)
-    }
-
-    fun onToggleFilter(filter: RoomListFilter) {
-        state.eventSink(RoomListFiltersEvent.ToggleFilter(filter))
-    }
-
-    var scrollToStart by remember { mutableIntStateOf(0) }
-    val lazyListState = rememberLazyListState()
-    LaunchedEffect(scrollToStart) {
-        // Scroll until the first item start to be displayed
-        // Since all items have different size, there is no way to compute the amount of
-        // pixel to scroll to go directly to the start of the row.
-        // But IRL it should only happen for one item.
-        while (lazyListState.firstVisibleItemIndex > 0) {
-            lazyListState.animateScrollBy(
-                value = -(lazyListState.firstVisibleItemScrollOffset + 1f),
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMediumLow,
-                )
-            )
-        }
-        // Then scroll to the start of the list, a bit faster, to fully reveal the first
-        // item, which can be the close button to reset filter, or the first item
-        // if the user has scroll a bit before clicking on the close button.
-        lazyListState.animateScrollBy(
-            value = -lazyListState.firstVisibleItemScrollOffset.toFloat(),
-            animationSpec = spring(
-                stiffness = Spring.StiffnessMedium,
-            )
-        )
-    }
-    val previousFilters = remember { mutableStateOf(emptyList<RoomListFilter>()) }
-    LazyRow(
-        contentPadding = PaddingValues(start = 8.dp, end = 16.dp),
-        modifier = modifier.fillMaxWidth(),
-        state = lazyListState,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .height(40.dp),
+        shape = CircleShape,
+        color = ElementTheme.colors.bgCanvasDefault,
+        border = BorderStroke(1.dp, ElementTheme.colors.borderInteractiveSecondary),
+        shadowElevation = 2.dp,
     ) {
-        item("clear_filters") {
-            if (state.hasAnyFilterSelected) {
-                RoomListClearFiltersButton(
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .testTag(TestTags.homeScreenClearFilters),
-                    onClick = {
-                        previousFilters.value = state.selectedFilters()
-                        onClearFiltersClick()
-                        // When clearing filter, we want to ensure that the list
-                        // of filters is scrolled to the start.
-                        scrollToStart++
-                    }
+        LazyRow(
+            contentPadding = PaddingValues(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item("all") {
+                RoomListFilterTab(
+                    modifier = Modifier.testTag(TestTags.homeScreenClearFilters),
+                    title = stringResource(R.string.psk_filter_all),
+                    unreadCount = state.allUnreadCount,
+                    selected = !state.hasAnyFilterSelected,
+                    onClick = { state.eventSink(RoomListFiltersEvent.ClearSelectedFilters) },
                 )
             }
-        }
-        state.filterSelectionStates.forEachIndexed { i, filterWithSelection ->
-            item(filterWithSelection.filter) {
-                val zIndex = (if (previousFilters.value.contains(filterWithSelection.filter)) state.filterSelectionStates.size else 0) - i.toFloat()
-                RoomListFilterView(
-                    modifier = Modifier
-                        .animateItem()
-                        .zIndex(zIndex),
-                    roomListFilter = filterWithSelection.filter,
-                    selected = filterWithSelection.isSelected,
-                    onClick = {
-                        previousFilters.value = state.selectedFilters()
-                        onToggleFilter(it)
-                        // When selecting a filter, we want to scroll to the start of the list
-                        if (filterWithSelection.isSelected.not()) {
-                            scrollToStart++
-                        }
-                    },
-                )
+            // Tabs keep a fixed order, unlike Element's chips which reorder and hide incompatible filters.
+            val selectedFilters = state.selectedFilters()
+            RoomListFilter.entries.forEach { filter ->
+                val isSelected = filter in selectedFilters
+                item(filter) {
+                    RoomListFilterTab(
+                        title = stringResource(id = filter.stringResource),
+                        unreadCount = state.unreadCounts[filter] ?: 0,
+                        selected = isSelected,
+                        onClick = {
+                            if (!isSelected) {
+                                state.eventSink(RoomListFiltersEvent.SelectOnlyFilter(filter))
+                            }
+                        },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RoomListClearFiltersButton(
+private fun RoomListFilterTab(
+    title: String,
+    unreadCount: Int,
+    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    val background by animateColorAsState(
+        targetValue = if (selected) ElementTheme.colors.bgAccentSubtle else Color.Transparent,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "tab background colour",
+    )
+    val contentColor = if (selected) ElementTheme.colors.textActionAccent else ElementTheme.colors.textSecondary
+    Row(
         modifier = modifier
+            .fillMaxHeight()
             .clip(CircleShape)
-            .background(ElementTheme.colors.bgActionPrimaryRest)
-            .clickable(
-                interactionSource = null,
-                indication = ripple(focusRingShape = CircleShape),
-                onClick = onClick,
-            )
-            .padding(4.dp)
+            .background(background)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(16.dp),
-            imageVector = CompoundIcons.Close(),
-            tint = ElementTheme.colors.iconOnSolidPrimary,
-            contentDescription = stringResource(id = R.string.screen_roomlist_clear_filters),
+        Text(
+            text = title,
+            style = ElementTheme.typography.fontBodyMdMedium,
+            color = contentColor,
+            maxLines = 1,
         )
-    }
-}
-
-@Composable
-private fun RoomListFilterView(
-    roomListFilter: RoomListFilter,
-    selected: Boolean,
-    onClick: (RoomListFilter) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val background = animateColorAsState(
-        targetValue = if (selected) ElementTheme.colors.bgActionPrimaryRest else ElementTheme.colors.bgCanvasDefault,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "chip background colour",
-    )
-    val textColour = animateColorAsState(
-        targetValue = if (selected) ElementTheme.colors.textOnSolidPrimary else ElementTheme.colors.textPrimary,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "chip text colour",
-    )
-    val borderColour = animateColorAsState(
-        targetValue = if (selected) Color.Transparent else ElementTheme.colors.borderInteractiveSecondary,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "chip border colour",
-    )
-
-    FilterChip(
-        selected = selected,
-        onClick = { onClick(roomListFilter) },
-        modifier = modifier.height(32.dp),
-        shape = CircleShape,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = background.value,
-            selectedContainerColor = background.value,
-            labelColor = textColour.value,
-            selectedLabelColor = textColour.value,
-        ),
-        label = {
+        if (unreadCount > 0) {
             Text(
-                text = stringResource(id = roomListFilter.stringResource),
-                style = ElementTheme.typography.fontBodyMdRegular,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) ElementTheme.colors.bgActionPrimaryRest else ElementTheme.colors.textSecondary)
+                    .widthIn(min = 20.dp)
+                    .padding(horizontal = 6.dp),
+                text = if (unreadCount > 999) "999+" else unreadCount.toString(),
+                style = ElementTheme.typography.fontBodyXsMedium,
+                color = if (selected) ElementTheme.colors.textOnSolidPrimary else ElementTheme.colors.bgCanvasDefault,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
             )
-        },
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = borderColour.value,
-        ),
-    )
+        }
+    }
 }
 
 @PreviewsDayNight
