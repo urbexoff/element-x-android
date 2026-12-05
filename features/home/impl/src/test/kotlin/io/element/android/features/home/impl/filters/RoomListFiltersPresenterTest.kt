@@ -45,9 +45,7 @@ class RoomListFiltersPresenterTest {
         presenter.test {
             awaitItem().eventSink.invoke(RoomListFiltersEvent.ToggleFilter(RoomListFilter.Favourites))
             awaitLastSequentialItem().eventSink.invoke(RoomListFiltersEvent.SelectOnlyFilter(RoomListFilter.People))
-            awaitLastSequentialItem().let { state ->
-                assertThat(state.selectedFilters()).containsExactly(RoomListFilter.People)
-            }
+            assertThat(awaitLastSequentialItem().selectedFilters()).containsExactly(RoomListFilter.People)
         }
     }
 
